@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ôn Tập Phương Trình Hóa Học - Thử Thách Toàn Diện</title>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+            --card-bg: #ffffff;
+            --primary: #8e44ad; 
+            --correct: #2ed573; 
+            --correct-shadow: #27ae60;
+            --wrong: #ff4757;   
+            --wrong-shadow: #c0392b;
+            --text-main: #2f3542;
+            --text-muted: #747d8c;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-gradient); 
+            color: var(--text-main);
+            display: flex; flex-direction: column;
+            height: 100vh;
+            overflow: hidden; user-select: none;
+        }
+
+        /* Header */
+        #header {
+            display: flex;
+            justify-content: space-between; align-items: center;
+            padding: 15px 20px; background-color: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); z-index: 10;
+            font-weight: 800; font-size: 1.1rem; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;
+        }
+        .score-box { background: #ffeaa7;
+            padding: 5px 12px; border-radius: 20px; color: #d35400; border: 2px solid #fdcb6e;
+        }
+        .progress-box { background: #dfe6e9; padding: 5px 12px; border-radius: 20px; color: #2d3436;
+        }
+
+        /* Khu vực câu hỏi */
+        #question-area {
+            flex-grow: 1;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center; padding: 15px;
+        }
+        
+        .equation-card {
+            background: var(--card-bg);
+            padding: 35px 15px;
+            border-radius: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            width: 100%; max-width: 600px; text-align: center;
+            font-size: 1.4rem; overflow-x: auto;
+            border: 4px solid #ffffff; position: relative;
+        }
+        .equation-card::before { content: "✨"; position: absolute;
+            top: 10px; left: 15px; font-size: 1.2rem; }
+        .equation-card::after { content: "🧪"; position: absolute;
+            top: 10px; right: 15px; font-size: 1.2rem; }
+
+        /* Controls */
+        #controls {
+            padding: 10px 15px 25px 15px;
+            display: flex; flex-direction: column; gap: 12px; align-items: center;
+        }
+
+        .answer-btn {
+            width: 100%;
+            max-width: 500px; padding: 14px; font-size: 1.3rem; border: none;
+            border-radius: 18px; background-color: white; color: var(--primary); font-weight: 800; 
+            cursor: pointer;
+            transition: all 0.1s; box-shadow: 0 6px 0 #dcdde1; border: 2px solid #f1f2f6;
+        }
+        .answer-btn:active { transform: translateY(6px); box-shadow: 0 0px 0 #dcdde1;
+        }
+        .answer-btn:disabled { cursor: not-allowed;
+        }
+
+        /* Modal Phản hồi */
+        #feedback-modal {
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(47, 53, 66, 0.85); z-index: 100;
+            flex-direction: column;
+            justify-content: flex-end; padding: 0; box-sizing: border-box;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-top-left-radius: 30px; border-top-right-radius: 30px; 
+            padding: 25px 20px; width: 100%; box-shadow: 0 -10px 40px rgba(0,0,0,0.2);
+            display: flex; flex-direction: column; gap: 12px;
+            animation: slideUp 0.3s ease-out; max-height: 85vh; overflow-y: auto;
+        }
+        @keyframes slideUp { from { transform: translateY(100%);
+        } to { transform: translateY(0); } }
+
+        .modal-title { font-size: 1.6rem; font-weight: 900;
+        }
+        .title-correct { color: var(--correct);
+        }
+        .title-wrong { color: var(--wrong);
+        }
+        
+        .modal-equation { background: #f1f2f6;
+            padding: 12px; border-radius: 15px; text-align: center; font-size: 1.2rem; overflow-x: auto; border: 2px dashed #ced6e0;
+            margin: 5px 0;}
+        .modal-text { font-size: 1rem; line-height: 1.5; color: var(--text-main);
+        }
+        .modal-tip { background-color: #fff9c4; color: #f39c12; padding: 12px; border-radius: 12px; font-size: 0.95rem;
+        font-weight: bold; border-left: 5px solid #f1c40f;}
+        
+        .next-btn {
+            background-color: var(--correct);
+            color: white; border: none; padding: 16px;
+            font-size: 1.1rem; border-radius: 15px; font-weight: 900; cursor: pointer;
+            box-shadow: 0 6px 0 var(--correct-shadow);
+            width: 100%; margin-top: 5px;
+        }
+        .next-btn:active { transform: translateY(6px);
+        box-shadow: 0 0 0 var(--correct-shadow); }
+        .next-btn.btn-wrong { background-color: var(--wrong);
+        box-shadow: 0 6px 0 var(--wrong-shadow); }
+
+        /* Màn hình Review */
+        #review-screen {
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-gradient); z-index: 200;
+            flex-direction: column; padding: 20px; box-sizing: border-box;
+            overflow-y: auto;
+        }
+        .review-header-box { background: white; border-radius: 20px; padding: 20px; text-align: center;
+            margin-bottom: 20px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+        .review-title { font-size: 1.8rem;
+            color: #f39c12; font-weight: 900; margin-bottom: 5px;}
+        .review-score-final { font-size: 1.4rem; color: var(--primary);
+            font-weight: bold; }
+        .review-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px;
+        }
+        .review-item { background-color: white; padding: 15px; border-radius: 15px; text-align: center; font-size: 1.1rem;
+            overflow-x: auto; border: 2px solid #f1f2f6; }
+    </style>
+</head>
+<body>
+
+    <div id="game-ui" style="display: flex; flex-direction: column; height: 100%;">
+        <div id="header">
+            <div class="progress-box">Câu: <span id="progress">1/25</span></div>
+            <div class="score-box">⭐ Điểm: <span id="score">0</span></div>
+        </div>
+        <div id="question-area"><div class="equation-card" id="equation-display"></div></div>
+        <div id="controls">
+            <button class="answer-btn" id="btn-0" onclick="checkAnswer(0)"></button>
+            <button class="answer-btn" id="btn-1" onclick="checkAnswer(1)"></button>
+            <button class="answer-btn" id="btn-2" onclick="checkAnswer(2)"></button>
+        </div>
+    </div>
+
+    <div id="feedback-modal">
+        <div class="modal-content">
+            <div class="modal-title" id="modal-title">Kết quả</div>
+            <div class="modal-equation" id="modal-full-eq"></div>
+            <div class="modal-text"><b>📚 Kiến thức cần nhớ:</b> <br> <span id="modal-exp"></span></div>
+            <div class="modal-tip">💡 <b>Mẹo nhớ siêu tốc:</b> <br> <span id="modal-tip-text"></span></div>
+            <button class="next-btn" id="next-btn"></button>
+        </div>
+    </div>
+
+    <div id="review-screen">
+        <div class="review-header-box">
+            <div class="review-title">🎉 HOÀN THÀNH XUẤT SẮC! 🎉</div>
+            <div class="review-score-final">Tổng điểm: <span id="final-score">0</span> ⭐</div>
+            <div style="color: var(--text-muted); margin-top: 10px; font-size: 0.95rem;">Dưới đây là toàn bộ các phản ứng bạn đã ôn tập:</div>
+        </div>
+        <div class="review-list" id="review-list"></div>
+        <button class="next-btn" style="width: 100%; max-width: 500px; margin: 0 auto; display: block;"
+        onclick="location.reload()">🔄 Chơi Lại Từ Đầu</button>
+        <div style="height: 40px;"></div>
+    </div>
+
+    <script>
+        // BỘ DỮ LIỆU 25 CÂU PHƯƠNG TRÌNH PHẢN ỨNG - HALOGEN & CÁC CHẤT KHÁC
+        const allQuestions = [
+            { q: "Cl_2 + Cu \\xrightarrow{t^\\circ} \\text{\\color{red}[?]}", correct: "CuCl_2", wrong: ["CuCl", "Cu_2Cl_2"], full: "Cl_2 + Cu \\xrightarrow{t^\\circ} \\textcolor{#2ed573}{CuCl_2}", exp: "Đồng tác dụng với khí Clo ở nhiệt độ cao sinh ra Đồng(II) clorua.", tip: "Clo oxi hóa Đồng lên hóa trị cao nhất là (II)." },
+            { q: "3Cl_2 + 2Fe \\xrightarrow{t^\\circ} \\text{\\color{red}[?]}", correct: "2FeCl_3", wrong: ["2FeCl_2", "Fe_3Cl_8"], full: "3Cl_2 + 2Fe \\xrightarrow{t^\\circ} \\textcolor{#2ed573}{2FeCl_3}", exp: "Sắt tác dụng với khí Clo ở nhiệt độ cao sinh ra Sắt(III) clorua.", tip: "Clo cực mạnh, đẩy Sắt thẳng lên đỉnh hóa trị (III)." },
+            { q: "3Br_2 + 2Al \\xrightarrow{t^\\circ} \\text{\\color{red}[?]}", correct: "2AlBr_3", wrong: ["2AlBr_2", "Al_2Br_3"], full: "3Br_2 + 2Al \\xrightarrow{t^\\circ} \\textcolor{#2ed573}{2AlBr_3}", exp: "Nhôm phản ứng với Brom tạo muối nhôm bromide.", tip: "Nhôm có hóa trị (III) duy nhất." },
+            { q: "F_2 + H_2 \\xrightarrow{\\text{\\color{red}[Điều kiện?]}} 2HF", correct: "\\text{Bóng tối, } t^\\circ \\text{ thấp}", wrong: ["\\text{Ánh sáng}", "\\text{Đun nóng}"], full: "F_2 + H_2 \\xrightarrow{\\text{Bóng tối}} \\textcolor{#2ed573}{2HF}", exp: "Phản ứng giữa Flo và Hydro xảy ra vô cùng mãnh liệt.", tip: "Flo cực hung hãn! Nổ ngay cả trong bóng tối sâu thẳm." },
+            { q: "Br_2 + H_2 \\xrightarrow{\\text{\\color{red}[Điều kiện?]}} 2HBr", correct: "t^\\circ \\text{ cao}", wrong: ["\\text{Bóng tối}", "\\text{Ánh sáng}"], full: "Br_2 + H_2 \\xrightarrow{t^\\circ} \\textcolor{#2ed573}{2HBr}", exp: "Phản ứng giữa Brom và Hydro cần cung cấp nhiệt độ.", tip: "Brom yếu hơn Clo, cần phải đun nóng mới chịu phản ứng." },
+            { q: "I_2 + H_2 \\rightleftharpoons \\text{\\color{red}[?]}", correct: "2HI", wrong: ["HI_2", "H_2I_2"], full: "I_2 + H_2 \\rightleftharpoons \\textcolor{#2ed573}{2HI}", exp: "Phản ứng giữa Iot và Hydro là phản ứng thuận nghịch, cần đun nóng.", tip: "Iot lười biếng nhất, cần xúc tác, đun nóng và phản ứng thuận nghịch." },
+            { q: "Cl_2 + H_2 \\xrightarrow{\\text{\\color{red}[Điều kiện?]}} 2HCl", correct: "\\text{Ánh sáng}", wrong: ["\\text{Bóng tối}", "\\text{Đun nóng}"], full: "Cl_2 + H_2 \\xrightarrow{\\text{as}} \\textcolor{#2ed573}{2HCl}", exp: "Phản ứng giữa Clo và Hydro xảy ra khi được chiếu sáng.", tip: "Hỗn hợp khí H2 và Cl2 sẽ nổ khi có ánh sáng chiếu vào." },
+            { q: "2F_2 + 2H_2O \\rightarrow 4HF + \\text{\\color{red}[?]}", correct: "O_2 \\uparrow", wrong: ["O_3 \\uparrow", "H_2 \\uparrow"], full: "2F_2 + 2H_2O \\rightarrow 4HF + \\textcolor{#2ed573}{O_2} \\uparrow", exp: "Flo tác dụng mãnh liệt với nước, giải phóng khí Oxy.", tip: "Flo bốc cháy trong nước, đẩy được Oxy ra ngoài." },
+            { q: "Cl_2 + H_2O \\rightleftharpoons HCl + \\text{\\color{red}[?]}", correct: "HClO", wrong: ["HClO_2", "HClO_3"], full: "Cl_2 + H_2O \\rightleftharpoons HCl + \\textcolor{#2ed573}{HClO}", exp: "Clo phản ứng một phần với nước tạo hỗn hợp acid HCl và HClO.", tip: "Tạo ra nước Clo chứa 2 acid, trong đó HClO có tính tẩy màu." },
+            { q: "Cl_2 + 2KBr \\rightarrow 2KCl + \\text{\\color{red}[?]}", correct: "Br_2", wrong: ["HBr", "KBrO_3"], full: "Cl_2 + 2KBr \\rightarrow 2KCl + \\textcolor{#2ed573}{Br_2}", exp: "Clo có tính oxi hóa mạnh hơn, đẩy Brom ra khỏi dung dịch muối.", tip: "Kẻ mạnh (Clo) đẩy kẻ yếu (Brom) ra khỏi muối." },
+            { q: "Br_2 + 2NaI \\rightarrow 2NaBr + \\text{\\color{red}[?]}", correct: "I_2", wrong: ["HI", "NaIO_3"], full: "Br_2 + 2NaI \\rightarrow 2NaBr + \\textcolor{#2ed573}{I_2}", exp: "Brom có tính oxi hóa mạnh hơn Iot, đẩy Iot ra khỏi dung dịch muối.", tip: "Brom mạnh hơn Iot nên cướp Na, đẩy Iot ra ngoài thành I2." },
+            { q: "4HF + SiO_2 \\rightarrow \\text{\\color{red}[?]} \\uparrow + 2H_2O", correct: "SiF_4", wrong: ["H_2SiF_6", "SiH_4"], full: "4HF + SiO_2 \\rightarrow \\textcolor{#2ed573}{SiF_4} \\uparrow + 2H_2O", exp: "Dung dịch HF có khả năng ăn mòn thủy tinh (chứa thành phần chính là SiO2).", tip: "Silicon tetrafluoride (SiF4) là chất khí bay lên, để lại vết khắc." },
+            { q: "NaOH + \\text{[HCl]} \\rightarrow \\text{\\color{red}[?]} + H_2O", correct: "NaCl", wrong: ["NaOCl", "NaClO_3"], full: "NaOH + \\text{[HCl]} \\rightarrow \\textcolor{#2ed573}{NaCl} + H_2O", exp: "Phản ứng trung hòa giữa base và acid sinh ra muối và nước.", tip: "Base + Acid \\rightarrow Muối + Nước." },
+            { q: "Ca(OH)_2 + 2\\text{[HCl]} \\rightarrow \\text{\\color{red}[?]} + 2H_2O", correct: "CaCl_2", wrong: ["CaO", "Ca(ClO)_2"], full: "Ca(OH)_2 + 2\\text{[HCl]} \\rightarrow \\textcolor{#2ed573}{CaCl_2} + 2H_2O", exp: "Canxi hydroxit tác dụng với acid tạo muối Canxi clorua và nước.", tip: "Tương tự, Base + Acid \\rightarrow Muối + Nước." },
+            { q: "2\\text{[HCl]} + Zn \\rightarrow \\text{\\color{red}[?]} + H_2 \\uparrow", correct: "ZnCl_2", wrong: ["ZnCl_3", "Zn(OH)_2"], full: "2\\text{[HCl]} + Zn \\rightarrow \\textcolor{#2ed573}{ZnCl_2} + H_2 \\uparrow", exp: "Kẽm tác dụng với acid loãng giải phóng khí Hydro.", tip: "Kim loại (trước H) + Axit \\rightarrow Muối + khí H2." },
+            { q: "2\\text{[HCl]} + Fe \\rightarrow \\text{\\color{red}[?]} + H_2 \\uparrow", correct: "FeCl_2", wrong: ["FeCl_3", "Fe_2O_3"], full: "2\\text{[HCl]} + Fe \\rightarrow \\textcolor{#2ed573}{FeCl_2} + H_2 \\uparrow", exp: "Sắt tác dụng với HCl chỉ tạo muối Sắt (II).", tip: "HCl yếu sinh lý, chỉ đẩy Sắt lên hóa trị (II)." },
+            { q: "Na_2CO_3 + 2\\text{[HCl]} \\rightarrow 2NaCl + \\text{\\color{red}[?]} \\uparrow + H_2O", correct: "CO_2", wrong: ["H_2", "Cl_2"], full: "Na_2CO_3 + 2\\text{[HCl]} \\rightarrow 2NaCl + \\textcolor{#2ed573}{CO_2} \\uparrow + H_2O", exp: "Acid mạnh đẩy acid yếu ra khỏi muối, tạo khí CO2 sủi bọt.", tip: "Gốc CO3 gặp axit là sủi bọt khí CO2 ngay." },
+            { q: "CaCO_3 + 2\\text{[HCl]} \\rightarrow CaCl_2 + \\text{\\color{red}[?]} \\uparrow + H_2O", correct: "CO_2", wrong: ["Cl_2", "O_2"], full: "CaCO_3 + 2\\text{[HCl]} \\rightarrow CaCl_2 + \\textcolor{#2ed573}{CO_2} \\uparrow + H_2O", exp: "Đá vôi (CaCO3) tan trong acid HCl sinh ra khí CO2.", tip: "Muối Carbonate + Acid \\rightarrow Muối mới + CO2 + Nước." },
+            { q: "Na_2O + 2\\text{[HCl]} \\rightarrow 2\\text{\\color{red}[?]} + H_2O", correct: "NaCl", wrong: ["NaOH", "NaOCl"], full: "Na_2O + 2\\text{[HCl]} \\rightarrow \\textcolor{#2ed573}{2NaCl} + H_2O", exp: "Oxit base tác dụng với acid tạo thành muối và nước.", tip: "Oxit bazơ + Axit \\rightarrow Muối + Nước." },
+            { q: "AgNO_3 + NaCl \\rightarrow \\text{\\color{red}[?]} \\downarrow + NaNO_3", correct: "\\text{AgCl (trắng)}", wrong: ["\\text{AgCl (vàng)}", "\\text{Ag (bạc)}"], full: "AgNO_3 + NaCl \\rightarrow \\textcolor{#2ed573}{\\text{AgCl}_{\\text{ (trắng)}}} \\downarrow + NaNO_3", exp: "Phản ứng trao đổi tạo kết tủa Bạc clorua.", tip: "AgCl kết tủa có màu TRẮNG." },
+            { q: "AgNO_3 + KBr \\rightarrow \\text{\\color{red}[?]} \\downarrow + KNO_3", correct: "\\text{AgBr (vàng nhạt)}", wrong: ["\\text{AgBr (trắng)}", "\\text{AgBr (vàng đậm)}"], full: "AgNO_3 + KBr \\rightarrow \\textcolor{#2ed573}{\\text{AgBr}_{\\text{ (vàng nhạt)}}} \\downarrow + KNO_3", exp: "Phản ứng trao đổi tạo kết tủa Bạc bromide.", tip: "AgBr kết tủa có màu VÀNG NHẠT." },
+            { q: "AgNO_3 + NaI \\rightarrow \\text{\\color{red}[?]} \\downarrow + NaNO_3", correct: "\\text{AgI (vàng đậm)}", wrong: ["\\text{AgI (trắng)}", "\\text{AgI (vàng nhạt)}"], full: "AgNO_3 + NaI \\rightarrow \\textcolor{#2ed573}{\\text{AgI}_{\\text{ (vàng đậm)}}} \\downarrow + NaNO_3", exp: "Phản ứng trao đổi tạo kết tủa Bạc iodide.", tip: "AgI kết tủa có màu VÀNG ĐẬM." },
+            { q: "AgNO_3 + \\text{[HCl]} \\rightarrow \\text{\\color{red}[?]} \\downarrow + HNO_3", correct: "\\text{AgCl (trắng)}", wrong: ["\\text{Ag (bạc)}", "\\text{AgCl (vàng nhạt)}"], full: "AgNO_3 + \\text{[HCl]} \\rightarrow \\textcolor{#2ed573}{\\text{AgCl}_{\\text{ (trắng)}}} \\downarrow + HNO_3", exp: "Dùng dung dịch Bạc nitrat để nhận biết ion chloride trong acid HCl.", tip: "Gốc Cl- kết hợp Ag+ sinh ra kết tủa Trắng AgCl." },
+            { q: "3Cl_2 + 6KOH \\xrightarrow{100^\\circ C} 5KCl + \\text{\\color{red}[?]} + 3H_2O", correct: "KClO_3", wrong: ["KClO", "KClO_4"], full: "3Cl_2 + 6KOH \\xrightarrow{100^\\circ C} 5KCl + \\textcolor{#2ed573}{KClO_3} + 3H_2O", exp: "Clo tác dụng với kiềm đặc đun nóng tạo muối Clorat.", tip: "Nóng 100°C tạo muối Clorat (KClO3). Lạnh thì tạo Javel." },
+            { q: "Cl_2 + \\text{dung dịch (NaI + NaBr)} \\rightarrow \\text{\\color{red}[Chất giải phóng trước?]}", correct: "I_2", wrong: ["Br_2", "Cl_2"], full: "Cl_2 + 2NaI \\rightarrow 2NaCl + \\textcolor{#2ed573}{I_2}", exp: "Ion iodide (I-) có tính khử mạnh nhất nên ưu tiên phản ứng trước.", tip: "Ion I- có tính khử mạnh hơn Br- nên bị cướp e trước thành I2." }
+        ];
+
+        let gameQuestions = [];
+        let score = 0;
+        let totalQuestions = allQuestions.length; 
+        let currentIndex = 0;
+        let currentQuestion = null;
+        let currentOptions = [];
+        let autoNextTimer;
+        let countdownInterval;
+
+        const scoreEl = document.getElementById('score');
+        const progressEl = document.getElementById('progress');
+        const btns = [document.getElementById('btn-0'), document.getElementById('btn-1'), document.getElementById('btn-2')];
+        const modal = document.getElementById('feedback-modal');
+        const nextBtn = document.getElementById('next-btn');
+
+        // Hàm render KaTeX
+        function renderMath(elementId, latexString) { 
+            katex.render(latexString, document.getElementById(elementId), { throwOnError: false, displayMode: true });
+        }
+        function renderMathInline(element, latexString) { 
+            katex.render(latexString, element, { throwOnError: false, displayMode: false });
+        }
+
+        // Đảo ngẫu nhiên mảng
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Khởi tạo Game
+        function initGame() {
+            gameQuestions = shuffle([...allQuestions]); // Tính năng đảo thứ tự câu hỏi mỗi lượt chơi
+            currentIndex = 0;
+            score = 0;
+            scoreEl.innerText = "0";
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentIndex >= gameQuestions.length) {
+                showReviewScreen();
+                return;
+            }
+
+            progressEl.innerText = `${currentIndex + 1}/${totalQuestions}`;
+            currentQuestion = gameQuestions[currentIndex];
+            
+            renderMath('equation-display', currentQuestion.q);
+
+            // Tính năng đảo đáp án
+            currentOptions = shuffle([currentQuestion.correct, currentQuestion.wrong[0], currentQuestion.wrong[1]]);
+            btns.forEach((btn, idx) => {
+                btn.style.backgroundColor = "white"; btn.style.color = "var(--primary)";
+                btn.style.boxShadow = "0 6px 0 #dcdde1"; btn.disabled = false;
+                renderMathInline(btn, currentOptions[idx]);
+            });
+        }
+
+        function checkAnswer(index) {
+            const selectedAnswer = currentOptions[index];
+            const isCorrect = (selectedAnswer === currentQuestion.correct);
+            btns.forEach(btn => btn.disabled = true);
+            
+            if (isCorrect) {
+                score++;
+                scoreEl.innerText = `${score}`; 
+                btns[index].style.backgroundColor = "var(--correct)";
+                btns[index].style.color = "white";
+                btns[index].style.boxShadow = "0 6px 0 var(--correct-shadow)";
+                showFeedback(true);
+            } else {
+                btns[index].style.backgroundColor = "var(--wrong)";
+                btns[index].style.color = "white";
+                btns[index].style.boxShadow = "0 6px 0 var(--wrong-shadow)";
+                showFeedback(false);
+            }
+        }
+
+        function showFeedback(isCorrect) {
+            const titleEl = document.getElementById('modal-title');
+            if (isCorrect) {
+                titleEl.innerHTML = "🎉 CHUẨN XÁC!";
+                titleEl.className = "modal-title title-correct";
+                nextBtn.className = "next-btn";
+            } else {
+                titleEl.innerHTML = "❌ ÔI NHẦM CHÚT XÍU!";
+                titleEl.className = "modal-title title-wrong";
+                nextBtn.className = "next-btn btn-wrong";
+            }
+
+            renderMath('modal-full-eq', currentQuestion.full);
+            document.getElementById('modal-exp').innerHTML = currentQuestion.exp;
+            document.getElementById('modal-tip-text').innerHTML = currentQuestion.tip;
+            
+            setTimeout(() => { 
+                modal.style.display = "flex"; 
+                startAutoNextCountdown(10); // Dừng lại 10s rồi tự động chuyển
+            }, 400);
+        }
+
+        function startAutoNextCountdown(seconds) {
+            let timeLeft = seconds;
+            nextBtn.innerText = `Tự động sang câu tiếp sau ${timeLeft}s (Bấm để qua ngay)`;
+            
+            // Xóa bộ đếm cũ nếu có
+            if (countdownInterval) clearInterval(countdownInterval);
+            if (autoNextTimer) clearTimeout(autoNextTimer);
+
+            // Cho phép học sinh chủ động bấm bỏ qua thời gian chờ
+            nextBtn.onclick = () => {
+                clearInterval(countdownInterval);
+                clearTimeout(autoNextTimer);
+                resumeGame();
+            };
+
+            countdownInterval = setInterval(() => {
+                timeLeft--;
+                if(timeLeft > 0) {
+                    nextBtn.innerText = `Tự động sang câu tiếp sau ${timeLeft}s (Bấm để qua ngay)`;
+                }
+            }, 1000);
+
+            autoNextTimer = setTimeout(() => {
+                clearInterval(countdownInterval);
+                resumeGame();
+            }, seconds * 1000);
+        }
+
+        function resumeGame() {
+            modal.style.display = "none";
+            currentIndex++;
+            loadQuestion();
+        }
+
+        function showReviewScreen() {
+            document.getElementById('game-ui').style.display = 'none';
+            document.getElementById('review-screen').style.display = 'flex';
+            document.getElementById('final-score').innerText = `${score}/${totalQuestions}`;
+            
+            const listEl = document.getElementById('review-list');
+            listEl.innerHTML = '';
+            gameQuestions.forEach((q, index) => {
+                const item = document.createElement('div');
+                item.className = 'review-item';
+                item.id = `review-eq-${index}`;
+                listEl.appendChild(item);
+                renderMath(`review-eq-${index}`, q.full);
+            });
+        }
+
+        window.onload = () => { setTimeout(initGame, 300); };
+    </script>
+</body>
+</html>
